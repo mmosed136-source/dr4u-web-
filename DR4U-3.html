@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="ar" dir="ltr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DR4U — HR Management System</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<!-- Firebase v10 compat (works in plain HTML) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script>
+  // ── Firebase init (outside Babel so it runs immediately) ──
+  const firebaseConfig = {
+    apiKey: "AIzaSyDFk6ustsL7MDcNQcsmDdw_a515_-FAm3I",
+    authDomain: "dr4u-hr-1055a.firebaseapp.com",
+    projectId: "dr4u-hr-1055a",
+    storageBucket: "dr4u-hr-1055a.firebasestorage.app",
+    messagingSenderId: "999691607624",
+    appId: "1:999691607624:web:6c935468b66f695a1f427d"
+  };
+  if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+  const db = firebase.firestore();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* OFFLINE FONT FALLBACK */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Inter', Georgia, sans-serif; background: #FAF7F2; color: #1A1A1A; min-height: 100vh; }
+#root { display: flex; min-height: 100vh; }
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: #EEE; }
+::-webkit-scrollbar-thumb { background: #C9A84C; border-radius: 3px; }
+
+.sidebar {
+  position: fixed; left: 0; top: 0; bottom: 0; width: 260px;
+  background: linear-gradient(180deg, #5C0000 0%, #8B0000 100%);
+  display: flex; flex-direction: column;
+  box-shadow: 4px 0 20px rgba(0,0,0,0.25); z-index: 100;
+}
+.sidebar-logo {
+  padding: 28px 20px 20px;
+  border-bottom: 1px solid rgba(201,168,76,0.3);
+  display: flex; align-items: center; gap: 14px;
+}
+.logo-icon {
+  width: 52px; height: 52px; border-radius: 50%;
+  background: rgba(201,168,76,0.2); border: 2px solid #C9A84C;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; flex-shrink: 0;
+}
+.sidebar-logo-text h1 {
+  font-family: 'Playfair Display', Georgia, serif;
+  color: #FFF; font-size: 20px; font-weight: 900; letter-spacing: 1px;
+}
+.sidebar-logo-text p { color: #E8C96A; font-size: 11px; letter-spacing: 0.5px; margin-top: 2px; }
+.sidebar-nav { flex: 1; padding: 16px 0; overflow-y: auto; }
+.nav-section-label {
+  color: rgba(201,168,76,0.7); font-size: 10px; font-weight: 700;
+  letter-spacing: 1.5px; text-transform: uppercase; padding: 16px 20px 6px;
+}
+.nav-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 11px 20px; cursor: pointer; transition: all 0.2s;
+  color: rgba(255,255,255,0.75); font-size: 14px; font-weight: 500;
+  border-left: 3px solid transparent; user-select: none;
+}
+.nav-item:hover { background: rgba(255,255,255,0.08); color: #FFF; }
+.nav-item.active { background: rgba(201,168,76,0.15); color: #E8C96A; border-left-color: #C9A84C; }
+.nav-item .icon { font-size: 18px; width: 22px; text-align: center; }
+.sidebar-footer {
+  padding: 16px 20px; border-top: 1px solid rgba(201,168,76,0.2);
+  font-size: 10px; color: rgba(255,255,255,0.35); text-align: center; letter-spacing: 0.5px; line-height: 1.8;
+}
+.main { margin-left: 260px; min-height: 100vh; padding: 32px 36px; flex: 1; }
+.page-header { margin-bottom: 28px; }
+.page-header h2 { font-family: 'Playfair Display', Georgia, serif; font-size: 28px; color: #5C0000; font-weight: 700; }
+.page-header p { color: #888; font-size: 14px; margin-top: 4px; }
+.card { background: #FFF; border-radius: 14px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); padding: 24px; }
+.stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+.stat-card {
+  background: #FFF; border-radius: 14px; padding: 20px 24px;
+  display: flex; flex-direction: column; box-shadow: 0 2px 12px rgba(0,0,0,0.06); border-top: 4px solid;
+}
+.stat-card.crimson { border-color: #8B0000; }
+.stat-card.gold { border-color: #C9A84C; }
+.stat-card.green { border-color: #2E7D32; }
+.stat-card.blue { border-color: #1565C0; }
+.stat-num { font-family: 'Playfair Display', Georgia, serif; font-size: 38px; font-weight: 900; line-height: 1; }
+.stat-card.crimson .stat-num { color: #8B0000; }
+.stat-card.gold .stat-num { color: #C9A84C; }
+.stat-card.green .stat-num { color: #2E7D32; }
+.stat-card.blue .stat-num { color: #1565C0; }
+.stat-label { color: #888; font-size: 13px; margin-top: 6px; font-weight: 500; }
+.table-wrap { overflow-x: auto; border-radius: 10px; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+thead th {
+  background: #5C0000; color: #FFF; padding: 12px 16px; text-align: left;
+  font-weight: 600; font-size: 12px; letter-spacing: 0.5px; text-transform: uppercase;
+}
+thead th:first-child { border-radius: 10px 0 0 0; }
+thead th:last-child { border-radius: 0 10px 0 0; }
+tbody tr { border-bottom: 1px solid #EEE; transition: background 0.15s; }
+tbody tr:hover { background: #F5F5F5; }
+tbody td { padding: 12px 16px; color: #444; vertical-align: middle; }
+tbody tr:last-child { border-bottom: none; }
+.badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; letter-spacing: 0.3px; }
+.badge-red { background: #FFEBEE; color: #8B0000; }
+.badge-gold { background: #FFF8E1; color: #8B6914; }
+.badge-green { background: #E8F5E9; color: #2E7D32; }
+.badge-blue { background: #E3F2FD; color: #1565C0; }
+.badge-gray { background: #EEE; color: #888; }
+.btn {
+  display: inline-flex; align-items: center; gap: 7px; padding: 9px 18px;
+  border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer;
+  border: none; transition: all 0.2s; font-family: 'Inter', sans-serif;
+}
+.btn-primary { background: #8B0000; color: #FFF; }
+.btn-primary:hover { background: #5C0000; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(139,0,0,0.3); }
+.btn-gold { background: #C9A84C; color: #5C0000; }
+.btn-gold:hover { background: #E8C96A; transform: translateY(-1px); }
+.btn-outline { background: transparent; color: #8B0000; border: 1.5px solid #8B0000; }
+.btn-outline:hover { background: #8B0000; color: #FFF; }
+.btn-ghost { background: #EEE; color: #444; }
+.btn-ghost:hover { background: #BBB; }
+.btn-danger { background: #C62828; color: #FFF; }
+.btn-sm { padding: 6px 12px; font-size: 12px; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.form-group { display: flex; flex-direction: column; gap: 6px; }
+.form-group.full { grid-column: 1 / -1; }
+label { font-size: 12px; font-weight: 600; color: #444; letter-spacing: 0.3px; text-transform: uppercase; }
+input, select, textarea {
+  padding: 10px 14px; border: 1.5px solid #BBB; border-radius: 8px;
+  font-size: 14px; font-family: 'Inter', sans-serif; color: #1A1A1A;
+  background: #FFF; transition: border 0.2s; width: 100%;
+}
+input:focus, select:focus, textarea:focus { outline: none; border-color: #8B0000; box-shadow: 0 0 0 3px rgba(139,0,0,0.08); }
+textarea { resize: vertical; min-height: 80px; }
+.search-bar { position: relative; }
+.search-bar input { padding-left: 40px; }
+.search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #888; pointer-events: none; font-size: 16px; }
+.overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 1000; padding: 20px; backdrop-filter: blur(4px);
+}
+.modal {
+  background: #FFF; border-radius: 16px; width: 100%; max-width: 620px;
+  max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+}
+.modal-header {
+  padding: 20px 24px; border-bottom: 1px solid #EEE;
+  display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; background: #FFF; border-radius: 16px 16px 0 0; z-index: 1;
+}
+.modal-header h3 { font-family: 'Playfair Display', Georgia, serif; font-size: 20px; color: #5C0000; }
+.modal-body { padding: 24px; }
+.modal-footer { padding: 16px 24px; border-top: 1px solid #EEE; display: flex; gap: 10px; justify-content: flex-end; }
+.close-btn { background: none; border: none; font-size: 22px; cursor: pointer; color: #888; line-height: 1; }
+.close-btn:hover { color: #8B0000; }
+.profile-header {
+  background: linear-gradient(135deg, #5C0000, #B22222);
+  border-radius: 14px; padding: 28px; display: flex; align-items: center; gap: 20px;
+  margin-bottom: 20px; color: #FFF;
+}
+.profile-avatar {
+  width: 72px; height: 72px; border-radius: 50%;
+  background: rgba(201,168,76,0.3); border: 3px solid #C9A84C;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 28px; font-weight: 700; color: #E8C96A; flex-shrink: 0;
+}
+.profile-name { font-family: 'Playfair Display', Georgia, serif; font-size: 24px; font-weight: 700; }
+.profile-meta { font-size: 13px; opacity: 0.8; margin-top: 4px; }
+.profile-stats { display: flex; gap: 28px; margin-top: 12px; }
+.profile-stat { text-align: center; }
+.profile-stat .n { font-size: 24px; font-weight: 700; color: #E8C96A; }
+.profile-stat .l { font-size: 11px; opacity: 0.7; text-transform: uppercase; letter-spacing: 0.5px; }
+.timeline { position: relative; padding-left: 28px; }
+.timeline::before { content: ''; position: absolute; left: 8px; top: 4px; bottom: 4px; width: 2px; background: #EEE; }
+.timeline-item { position: relative; margin-bottom: 20px; }
+.timeline-dot {
+  position: absolute; left: -24px; top: 4px; width: 14px; height: 14px;
+  border-radius: 50%; background: #C9A84C; border: 3px solid #FFF; box-shadow: 0 0 0 2px #C9A84C;
+}
+.timeline-card { background: #F5F5F5; border-radius: 10px; padding: 14px 16px; border-left: 3px solid #C9A84C; }
+.timeline-card h4 { font-size: 14px; font-weight: 600; color: #1A1A1A; }
+.timeline-card .meta { font-size: 12px; color: #888; margin-top: 4px; }
+.topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
+.topbar-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.empty { text-align: center; padding: 60px 20px; color: #888; }
+.empty .emoji { font-size: 48px; margin-bottom: 12px; }
+.empty p { font-size: 14px; }
+.toast {
+  position: fixed; bottom: 28px; right: 28px; background: #5C0000; color: #FFF;
+  padding: 14px 22px; border-radius: 10px; font-size: 14px; font-weight: 500;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.25); border-left: 4px solid #C9A84C;
+  z-index: 9999; animation: slideIn 0.3s ease;
+}
+@keyframes slideIn { from { transform: translateX(120%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+.checkbox-row { display: flex; align-items: center; gap: 8px; cursor: pointer; text-transform: none !important; font-size: 14px !important; }
+.checkbox-row input[type=checkbox] { width: 16px; height: 16px; accent-color: #8B0000; }
+.export-bar { display: flex; align-items: center; gap: 10px; padding: 16px 24px; background: #F5F5F5; border-radius: 10px; margin-top: 16px; flex-wrap: wrap; }
+.export-bar span { font-size: 13px; color: #888; flex: 1; min-width: 200px; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.season-card { display: flex; align-items: center; gap: 16px; }
+@media (max-width: 900px) {
+  .sidebar { width: 220px; }
+  .main { margin-left: 220px; padding: 20px; }
+  .stats-grid { grid-template-columns: 1fr 1fr; }
+  .form-grid { grid-template-columns: 1fr; }
+  .two-col { grid-template-columns: 1fr; }
+}
+
+/* ══════════════════════════════════════════
+   MOBILE — full redesign for phones
+   ══════════════════════════════════════════ */
+@media (max-width: 640px) {
+
+  /* Hide desktop sidebar */
+  .sidebar { display: none; }
+
+  /* Main takes full width, leaves room for bottom nav */
+  .main {
+    margin-left: 0 !important;
+    padding: 16px 14px 90px !important;
+    width: 100%;
+  }
+
+  /* Page header smaller */
+  .page-header { margin-bottom: 16px; }
+  .page-header h2 { font-size: 20px; }
+  .page-header p  { font-size: 12px; }
+
+  /* Stats: 2 columns */
+  .stats-grid { grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .stat-card { padding: 14px 16px; border-radius: 12px; }
+  .stat-num  { font-size: 28px; }
+  .stat-label { font-size: 11px; margin-top: 4px; }
+
+  /* Cards */
+  .card { padding: 14px; border-radius: 12px; }
+  .two-col { grid-template-columns: 1fr; gap: 12px; }
+
+  /* Tables → hidden, replaced by mobile cards */
+  .table-wrap { display: none; }
+
+  /* Forms */
+  .form-grid { grid-template-columns: 1fr; gap: 12px; }
+  input, select, textarea { font-size: 16px; padding: 12px 14px; }
+  label { font-size: 11px; }
+
+  /* Topbar stacked */
+  .topbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .topbar > div:first-child { flex-direction: column; }
+  .topbar-actions { justify-content: stretch; }
+  .topbar-actions .btn { width: 100%; justify-content: center; }
+  .search-bar input { font-size: 16px; }
+
+  /* Buttons */
+  .btn { padding: 11px 16px; font-size: 14px; }
+  .btn-sm { padding: 8px 12px; font-size: 13px; }
+
+  /* Toast */
+  .toast { bottom: 80px; right: 12px; left: 12px; text-align: center; }
+
+  /* Modal full screen */
+  .overlay { padding: 0; align-items: flex-end; }
+  .modal {
+    max-width: 100% !important;
+    width: 100%;
+    max-height: 92vh;
+    border-radius: 20px 20px 0 0;
+  }
+  .modal-header { padding: 16px 18px; }
+  .modal-header h3 { font-size: 17px; }
+  .modal-body { padding: 16px 18px; }
+  .modal-footer { padding: 12px 18px; flex-direction: column; }
+  .modal-footer .btn { width: 100%; justify-content: center; }
+
+  /* Profile */
+  .profile-header { flex-direction: column; text-align: center; padding: 20px 16px; gap: 12px; }
+  .profile-avatar { width: 60px; height: 60px; font-size: 22px; }
+  .profile-name { font-size: 20px; }
+  .profile-stats { justify-content: center; }
+
+  /* Export bar stacked */
+  .export-bar { flex-direction: column; align-items: stretch; padding: 14px; }
+  .export-bar .btn { width: 100%; justify-content: center; }
+  .export-bar label.btn { text-align: center; }
+
+  /* Season cards */
+  .season-card { flex-wrap: wrap; }
+
+  /* Bottom navigation bar */
+  .bottom-nav {
+    display: flex !important;
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: linear-gradient(180deg, #5C0000, #8B0000);
+    z-index: 200; padding-bottom: env(safe-area-inset-bottom, 0px);
+    box-shadow: 0 -3px 16px rgba(0,0,0,0.3);
+  }
+  .bottom-nav-item {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 10px 4px 8px; cursor: pointer;
+    color: rgba(255,255,255,0.55); font-size: 10px;
+    gap: 4px; border-top: 2px solid transparent;
+    transition: all 0.2s; user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .bottom-nav-item.active { color: #E8C96A; border-top-color: #C9A84C; background: rgba(201,168,76,0.1); }
+  .bottom-nav-item .bnav-icon { font-size: 20px; line-height: 1; }
+  .bottom-nav-item span:last-child { font-size: 9px; font-weight: 600; letter-spacing: 0.3px; }
+
+  /* Mobile top bar (replaces sidebar logo) */
+  .mobile-topbar {
+    display: flex !important;
+    align-items: center; justify-content: space-between;
+    background: linear-gradient(135deg, #5C0000, #8B0000);
+    padding: 14px 16px; margin: -16px -14px 16px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+  }
+  .mobile-topbar h1 {
+    font-family: 'Playfair Display', Georgia, serif;
+    color: #FFF; font-size: 18px; font-weight: 900; letter-spacing: 1px;
+  }
+  .mobile-topbar p { color: #E8C96A; font-size: 10px; margin-top: 1px; }
+  .mobile-topbar .logo-icon-sm {
+    width: 38px; height: 38px; border-radius: 50%;
+    background: rgba(201,168,76,0.2); border: 1.5px solid #C9A84C;
+    display: flex; align-items: center; justify-content: center; font-size: 18px;
+  }
+
+  /* Mobile member cards (replace table) */
+  .mobile-list { display: flex; flex-direction: column; gap: 10px; }
+  .mobile-card {
+    background: #FFF; border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    padding: 14px 16px; border-left: 4px solid #8B0000;
+  }
+  .mobile-card-title { font-weight: 700; font-size: 15px; color: #1A1A1A; }
+  .mobile-card-sub { font-size: 12px; color: #888; margin-top: 3px; }
+  .mobile-card-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .mobile-card-actions { display: flex; gap: 8px; margin-top: 10px; }
+  .mobile-card-actions .btn { flex: 1; justify-content: center; font-size: 12px; padding: 8px 10px; }
+}
+
+/* Hide bottom nav and mobile elements on desktop */
+.bottom-nav { display: none; }
+.mobile-topbar { display: none; }
+/* mobile-list: hidden on desktop, shown on mobile via media query */
+@media (min-width: 641px) {
+  .mobile-list { display: none !important; }
+}
+@media (max-width: 640px) {
+  .mobile-list { display: flex !important; flex-direction: column; gap: 10px; }
+  /* also hide the desktop card wrapper on mobile */
+  .desktop-only { display: none !important; }
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+// ── COLLECTIONS ────────────────────────────────────────────────────────────
+const COL = {
+  seasons:       db.collection("seasons"),
+  activities:    db.collection("activities"),
+  members:       db.collection("members"),
+  participations:db.collection("participations"),
+};
+
+// ── FIRESTORE HELPERS ──────────────────────────────────────────────────────
+// Convert Firestore snapshot to plain array with id field
+const snapToArr = (snap) => snap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+// Add doc (use our own uid as doc id so relations stay consistent)
+const fsAdd = (col, data) => COL[col].doc(data.id).set(data);
+
+// Update doc
+const fsUpdate = (col, id, data) => COL[col].doc(id).set(data);
+
+// Delete doc
+const fsDel = (col, id) => COL[col].doc(id).delete();
+
+const uid = () => Math.random().toString(36).slice(2, 10);
+const today = () => new Date().toISOString().slice(0, 10);
+
+// ── BADGE HELPERS ──────────────────────────────────────────────────────────
+const activityBadge = (type) => {
+  const map = { "Medical Convoy": "badge-red", "Conference": "badge-blue", "Orientation": "badge-green", "Debate Club": "badge-gold" };
+  return map[type] || "badge-gray";
+};
+const roleBadge = (role) => {
+  if (!role) return "badge-gray";
+  if (role.includes("Lead") || role.includes("Leader") || role.includes("Organizer")) return "badge-red";
+  if (role.includes("Presenter") || role.includes("Speaker")) return "badge-blue";
+  if (role.includes("Volunteer")) return "badge-green";
+  return "badge-gray";
+};
+
+// ── TOAST ──────────────────────────────────────────────────────────────────
+function Toast({ msg, onDone }) {
+  useEffect(() => { const t = setTimeout(onDone, 2800); return () => clearTimeout(t); }, []);
+  return <div className="toast">✓ {msg}</div>;
+}
+
+// ── CONFIRM ────────────────────────────────────────────────────────────────
+function ConfirmDialog({ msg, onConfirm, onCancel }) {
+  return (
+    <div className="overlay">
+      <div className="modal" style={{maxWidth:380}}>
+        <div className="modal-body" style={{textAlign:"center",padding:"32px 24px"}}>
+          <div style={{fontSize:40,marginBottom:12}}>⚠️</div>
+          <p style={{fontSize:15,color:"#444",marginBottom:24}}>{msg}</p>
+          <div style={{display:"flex",gap:10,justifyContent:"center"}}>
+            <button className="btn btn-danger" onClick={onConfirm}>نعم، احذف</button>
+            <button className="btn btn-ghost" onClick={onCancel}>إلغاء</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── MAIN APP ───────────────────────────────────────────────────────────────
+function App() {
+  const [seasons, setSeasons]               = useState([]);
+  const [activities, setActivities]         = useState([]);
+  const [members, setMembers]               = useState([]);
+  const [participations, setParticipations] = useState([]);
+  const [loading, setLoading]               = useState(true);
+  const [page, setPage]                     = useState("dashboard");
+  const [toast, setToast]                   = useState(null);
+  const [confirm, setConfirm]               = useState(null);
+  const [search, setSearch]                 = useState("");
+  const [filterSeason, setFilterSeason]     = useState("all");
+  const [memberModal, setMemberModal]       = useState(null);
+  const [activityModal, setActivityModal]   = useState(null);
+  const [partModal, setPartModal]           = useState(null);
+  const [profileModal, setProfileModal]     = useState(null);
+
+  // ── Realtime listeners ──────────────────────────────────────────────────
+  useEffect(() => {
+    let loaded = 0;
+    const done = () => { loaded++; if (loaded === 4) setLoading(false); };
+
+    const u1 = COL.seasons.onSnapshot(s => { setSeasons(snapToArr(s)); done(); });
+    const u2 = COL.activities.onSnapshot(s => { setActivities(snapToArr(s)); done(); });
+    const u3 = COL.members.onSnapshot(s => { setMembers(snapToArr(s)); done(); });
+    const u4 = COL.participations.onSnapshot(s => { setParticipations(snapToArr(s)); done(); });
+
+    return () => { u1(); u2(); u3(); u4(); };
+  }, []);
+
+  const notify = (msg) => setToast(msg);
+  const getSeasonName = (id) => (seasons.find(s => s.id === id) || {}).name || id;
+  const memberParticipations = (mid) => participations.filter(p => p.memberId === mid);
+  const activityParticipations = (aid) => participations.filter(p => p.activityId === aid);
+  const getMemberName = (id) => (members.find(m => m.id === id) || {}).name || id;
+
+  // ── Loading screen ──────────────────────────────────────────────────────
+  if (loading) return (
+    <div style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",height:"100vh",width:"100%",background:"linear-gradient(135deg,#5C0000,#8B0000)"}}>
+      <div style={{fontSize:48,marginBottom:16}}>🩺</div>
+      <div style={{fontFamily:"'Playfair Display',serif",color:"#FFF",fontSize:28,fontWeight:900,letterSpacing:2}}>DR4U</div>
+      <div style={{color:"#E8C96A",fontSize:13,marginTop:8,marginBottom:32}}>Doctor For You · HR System</div>
+      <div style={{display:"flex",gap:8}}>
+        {[0,1,2].map(i => (
+          <div key={i} style={{width:10,height:10,borderRadius:"50%",background:"#C9A84C",animation:`pulse 1.2s ${i*0.2}s infinite`}}></div>
+        ))}
+      </div>
+      <style>{`@keyframes pulse{0%,100%{opacity:0.3;transform:scale(0.8)}50%{opacity:1;transform:scale(1.2)}}`}</style>
+    </div>
+  );
+
+  // ── Export backup ──
+  const exportData = () => {
+    const data = { seasons, activities, members, participations, exportedAt: new Date().toISOString() };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "DR4U_Backup_" + today() + ".json"; a.click();
+    URL.revokeObjectURL(url);
+    notify("تم تصدير النسخة الاحتياطية");
+  };
+
+  // ── Print Profile ──
+  const printProfile = (mid) => {
+    const m = members.find(x => x.id === mid);
+    if (!m) return;
+    const parts = memberParticipations(mid);
+    const rows = parts.map(p => {
+      const act = activities.find(a => a.id === p.activityId);
+      const season = act ? seasons.find(s => s.id === act.seasonId) : null;
+      return `<tr>
+        <td>${act ? act.name : "—"}</td>
+        <td>${act ? act.type : "—"}</td>
+        <td>${season ? season.name : "—"}</td>
+        <td>${act ? act.date : "—"}</td>
+        <td>${p.role}</td>
+        <td>${p.certificate ? "✓" : "—"}</td>
+        <td>${p.notes || "—"}</td>
+      </tr>`;
+    }).join("");
+    const w = window.open("", "_blank");
+    w.document.write(`<!DOCTYPE html><html><head><title>Activity Record — ${m.name}</title>
+    <style>
+      body{font-family:Arial,sans-serif;padding:40px;color:#222}
+      h1{color:#8B0000} h2{color:#5C0000;margin-top:8px}
+      .meta{color:#666;font-size:13px;margin:4px 0}
+      table{width:100%;border-collapse:collapse;margin-top:20px}
+      th{background:#8B0000;color:white;padding:10px 12px;text-align:left;font-size:12px}
+      td{padding:9px 12px;border-bottom:1px solid #eee;font-size:13px}
+      tr:nth-child(even) td{background:#fafafa}
+      .footer{margin-top:40px;color:#999;font-size:11px;border-top:1px solid #eee;padding-top:12px}
+    </style></head><body>
+    <h1>DR4U — Activity Record</h1>
+    <h2>${m.name}</h2>
+    <p class="meta">Faculty: ${m.faculty} | Year: ${m.year} | Email: ${m.email} | Phone: ${m.phone}</p>
+    <p class="meta">Status: ${m.status} | Joined: ${getSeasonName(m.joinedSeason)}</p>
+    <p class="meta" style="margin-top:8px">Total Activities: <strong>${parts.length}</strong> | Certificates: <strong>${parts.filter(p=>p.certificate).length}</strong></p>
+    <table><thead><tr><th>Activity</th><th>Type</th><th>Season</th><th>Date</th><th>Role</th><th>Certificate</th><th>Notes</th></tr></thead>
+    <tbody>${rows}</tbody></table>
+    <div class="footer">Generated by DR4U System — Doctor For You &nbsp;|&nbsp; powered by Mahmoud Emad &nbsp;|&nbsp; ${new Date().toLocaleDateString()}</div>
+    </body></html>`);
+    w.document.close(); w.print();
+  };
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // DASHBOARD
+  // ─────────────────────────────────────────────────────────────────────────
+  function Dashboard() {
+    const certs = participations.filter(p => p.certificate).length;
+    const topMembers = members
+      .map(m => ({ ...m, count: memberParticipations(m.id).length }))
+      .sort((a, b) => b.count - a.count).slice(0, 5);
+    const recentActs = [...activities].sort((a, b) => (b.date || "").localeCompare(a.date || "")).slice(0, 5);
+
+    return (
+      <div>
+        <div className="page-header">
+          <h2>لوحة التحكم</h2>
+          <p>نظرة عامة على نشاط الكيان</p>
+        </div>
+        <div className="stats-grid">
+          <div className="stat-card crimson"><span className="stat-num">{members.length}</span><span className="stat-label">👥 إجمالي الأعضاء</span></div>
+          <div className="stat-card gold"><span className="stat-num">{activities.length}</span><span className="stat-label">🎯 إجمالي الأنشطة</span></div>
+          <div className="stat-card green"><span className="stat-num">{participations.length}</span><span className="stat-label">✅ إجمالي المشاركات</span></div>
+          <div className="stat-card blue"><span className="stat-num">{certs}</span><span className="stat-label">🏅 شهادات ممنوحة</span></div>
+        </div>
+        <div className="two-col">
+          <div className="card">
+            <h3 style={{fontFamily:"'Playfair Display',serif",fontSize:16,color:"#5C0000",marginBottom:16}}>🏆 أكثر الأعضاء نشاطًا</h3>
+            {topMembers.length === 0 && <div className="empty"><p>لا يوجد أعضاء بعد</p></div>}
+            {topMembers.map((m, i) => (
+              <div key={m.id} style={{display:"flex",alignItems:"center",gap:12,padding:"10px 0",borderBottom: i < topMembers.length-1 ? "1px solid #EEE" : "none"}}>
+                <span style={{width:28,height:28,borderRadius:"50%",background:i===0?"#C9A84C":"#EEE",color:i===0?"#5C0000":"#888",display:"flex",alignItems:"center",justifyContent:"center",fontSize:13,fontWeight:700,flexShrink:0}}>{i+1}</span>
+                <span style={{flex:1,fontSize:14,fontWeight:500}}>{m.name}</span>
+                <span className="badge badge-red">{m.count} نشاط</span>
+                <button className="btn btn-ghost btn-sm" onClick={() => setProfileModal(m.id)}>عرض</button>
+              </div>
+            ))}
+          </div>
+          <div className="card">
+            <h3 style={{fontFamily:"'Playfair Display',serif",fontSize:16,color:"#5C0000",marginBottom:16}}>📅 أحدث الأنشطة</h3>
+            {recentActs.length === 0 && <div className="empty"><p>لا توجد أنشطة بعد</p></div>}
+            {recentActs.map((a, i) => (
+              <div key={a.id} style={{display:"flex",alignItems:"center",gap:12,padding:"10px 0",borderBottom: i < recentActs.length-1 ? "1px solid #EEE" : "none"}}>
+                <span className={"badge " + activityBadge(a.type)}>{a.type}</span>
+                <span style={{flex:1,fontSize:14}}>{a.name}</span>
+                <span style={{fontSize:12,color:"#888",flexShrink:0}}>{a.date}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="export-bar">
+          <span>☁️ البيانات محفوظة تلقائياً على Firebase — متاحة من أي جهاز في أي وقت</span>
+          <button className="btn btn-gold" onClick={exportData}>⬇ نسخة احتياطية JSON</button>
+        </div>
+      </div>
+    );
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // MEMBERS
+  // ─────────────────────────────────────────────────────────────────────────
+  function MembersPage() {
+    const filtered = members.filter(m =>
+      (m.name.toLowerCase().includes(search.toLowerCase()) ||
+       (m.email||"").toLowerCase().includes(search.toLowerCase()) ||
+       (m.faculty||"").toLowerCase().includes(search.toLowerCase()) ||
+       (m.phone||"").includes(search)) &&
+      (filterSeason === "all" || m.joinedSeason === filterSeason)
+    );
+    return (
+      <div>
+        <div className="page-header"><h2>الأعضاء</h2><p>إدارة بيانات الأعضاء وسجل مشاركاتهم</p></div>
+        <div className="topbar">
+          <div style={{display:"flex",gap:10,flex:1,flexWrap:"wrap"}}>
+            <div className="search-bar" style={{flex:1,minWidth:200,maxWidth:360}}>
+              <span className="search-icon">🔍</span>
+              <input placeholder="ابحث بالاسم أو الكلية أو الإيميل..." value={search} onChange={e => setSearch(e.target.value)} />
+            </div>
+            <select value={filterSeason} onChange={e => setFilterSeason(e.target.value)} style={{width:200}}>
+              <option value="all">كل المواسم</option>
+              {seasons.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </select>
+          </div>
+          <div className="topbar-actions">
+            <button className="btn btn-primary" onClick={() => setMemberModal({mode:"add", data:{id:uid(),name:"",email:"",phone:"",faculty:"",year:"",joinedSeason:(seasons[seasons.length-1]||{}).id||"",status:"Active"}})}>
+              + إضافة عضو
+            </button>
+          </div>
+        </div>
+        {filtered.length === 0 ? (
+          <div className="card"><div className="empty"><div className="emoji">👤</div><p>لا يوجد أعضاء مطابقون للبحث</p></div></div>
+        ) : (
+          <React.Fragment>
+            {/* Desktop Table */}
+            <div className="card desktop-only">
+              <div className="table-wrap">
+                <table>
+                  <thead><tr><th>الاسم</th><th>الكلية / السنة</th><th>موسم الانضمام</th><th>المشاركات</th><th>الحالة</th><th>إجراءات</th></tr></thead>
+                  <tbody>
+                    {filtered.map(m => (
+                      <tr key={m.id}>
+                        <td><div style={{fontWeight:600}}>{m.name}</div><div style={{fontSize:12,color:"#888"}}>{m.email}</div></td>
+                        <td>{m.faculty}<br/><span style={{fontSize:12,color:"#888"}}>{m.year}</span></td>
+                        <td><span className="badge badge-gray">{getSeasonName(m.joinedSeason)}</span></td>
+                        <td><span className="badge badge-red">{memberParticipations(m.id).length} نشاط</span></td>
+                        <td><span className={"badge "+(m.status==="Active"?"badge-green":"badge-gray")}>{m.status}</span></td>
+                        <td>
+                          <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
+                            <button className="btn btn-outline btn-sm" onClick={() => setProfileModal(m.id)}>📋 الملف</button>
+                            <button className="btn btn-ghost btn-sm" onClick={() => setMemberModal({mode:"edit",data:{...m}})}>✏️</button>
+                            <button className="btn btn-ghost btn-sm" style={{color:"#C62828"}} onClick={() => setConfirm({msg:`حذف "${m.name}"؟ سيتم حذف جميع مشاركاته.`, onConfirm:async() => { await fsDel("members",m.id); const ps=participations.filter(x=>x.memberId===m.id); await Promise.all(ps.map(x=>fsDel("participations",x.id))); notify("تم الحذف"); setConfirm(null); }})}>🗑</button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            {/* Mobile Cards */}
+            <div className="mobile-list">
+              {filtered.map(m => (
+                <div key={m.id} className="mobile-card">
+                  <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start"}}>
+                    <div>
+                      <div className="mobile-card-title">{m.name}</div>
+                      <div className="mobile-card-sub">{m.faculty} · {m.year}</div>
+                      <div className="mobile-card-sub">{m.email}</div>
+                    </div>
+                    <span className={"badge "+(m.status==="Active"?"badge-green":"badge-gray")}>{m.status}</span>
+                  </div>
+                  <div className="mobile-card-row">
+                    <span className="badge badge-gray" style={{fontSize:10}}>{getSeasonName(m.joinedSeason)}</span>
+                    <span className="badge badge-red">{memberParticipations(m.id).length} نشاط</span>
+                  </div>
+                  <div className="mobile-card-actions">
+                    <button className="btn btn-primary btn-sm" onClick={() => setProfileModal(m.id)}>📋 الملف</button>
+                    <button className="btn btn-ghost btn-sm" onClick={() => setMemberModal({mode:"edit",data:{...m}})}>✏️ تعديل</button>
+                    <button className="btn btn-ghost btn-sm" style={{color:"#C62828",flex:"0 0 auto"}} onClick={() => setConfirm({msg:`حذف "${m.name}"؟`, onConfirm:async() => { await fsDel("members",m.id); const ps=participations.filter(x=>x.memberId===m.id); await Promise.all(ps.map(x=>fsDel("participations",x.id))); notify("تم الحذف"); setConfirm(null); }})}>🗑</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </React.Fragment>
+        )}
+      </div>
+    );
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // ACTIVITIES
+  // ─────────────────────────────────────────────────────────────────────────
+  function ActivitiesPage() {
+    const filtered = activities.filter(a =>
+      ((a.name||"").toLowerCase().includes(search.toLowerCase()) ||
+       (a.type||"").toLowerCase().includes(search.toLowerCase())) &&
+      (filterSeason === "all" || a.seasonId === filterSeason)
+    );
+    return (
+      <div>
+        <div className="page-header"><h2>الأنشطة والمشاريع</h2><p>إدارة أنشطة الكيان لكل موسم</p></div>
+        <div className="topbar">
+          <div style={{display:"flex",gap:10,flex:1,flexWrap:"wrap"}}>
+            <div className="search-bar" style={{flex:1,minWidth:200,maxWidth:360}}>
+              <span className="search-icon">🔍</span>
+              <input placeholder="ابحث عن نشاط..." value={search} onChange={e => setSearch(e.target.value)} />
+            </div>
+            <select value={filterSeason} onChange={e => setFilterSeason(e.target.value)} style={{width:200}}>
+              <option value="all">كل المواسم</option>
+              {seasons.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </select>
+          </div>
+          <div className="topbar-actions">
+            <button className="btn btn-primary" onClick={() => setActivityModal({mode:"add", data:{id:uid(),name:"",type:"Medical Convoy",date:today(),seasonId:(seasons[seasons.length-1]||{}).id||""}})}>
+              + إضافة نشاط
+            </button>
+          </div>
+        </div>
+        {filtered.length === 0 ? (
+          <div className="card"><div className="empty"><div className="emoji">🎯</div><p>لا توجد أنشطة مطابقة</p></div></div>
+        ) : (
+          <React.Fragment>
+            {/* Desktop Table */}
+            <div className="card desktop-only">
+              <div className="table-wrap">
+                <table>
+                  <thead><tr><th>النشاط</th><th>النوع</th><th>الموسم</th><th>التاريخ</th><th>المشاركون</th><th>إجراءات</th></tr></thead>
+                  <tbody>
+                    {filtered.map(a => (
+                      <tr key={a.id}>
+                        <td style={{fontWeight:600}}>{a.name}</td>
+                        <td><span className={"badge " + activityBadge(a.type)}>{a.type}</span></td>
+                        <td style={{fontSize:13,color:"#888"}}>{getSeasonName(a.seasonId)}</td>
+                        <td style={{fontSize:13}}>{a.date}</td>
+                        <td><span className="badge badge-gold">{activityParticipations(a.id).length} عضو</span></td>
+                        <td>
+                          <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
+                            <button className="btn btn-outline btn-sm" onClick={() => setPartModal({activityId:a.id, data:{id:uid(),memberId:"",activityId:a.id,role:"",notes:"",certificate:false}})}>+ مشارك</button>
+                            <button className="btn btn-ghost btn-sm" onClick={() => setActivityModal({mode:"edit",data:{...a}})}>✏️</button>
+                            <button className="btn btn-ghost btn-sm" style={{color:"#C62828"}} onClick={() => setConfirm({msg:`حذف نشاط "${a.name}"؟`, onConfirm:async() => { await fsDel("activities",a.id); const ps=participations.filter(x=>x.activityId===a.id); await Promise.all(ps.map(x=>fsDel("participations",x.id))); notify("تم الحذف"); setConfirm(null); }})}>🗑</button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            {/* Mobile Cards */}
+            <div className="mobile-list">
+              {filtered.map(a => (
+                <div key={a.id} className="mobile-card" style={{borderLeftColor: a.type==="Medical Convoy"?"#8B0000": a.type==="Conference"?"#1565C0": a.type==="Orientation"?"#2E7D32":"#8B6914"}}>
+                  <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start"}}>
+                    <div className="mobile-card-title" style={{flex:1,paddingRight:8}}>{a.name}</div>
+                    <span className={"badge "+activityBadge(a.type)} style={{flexShrink:0}}>{a.type}</span>
+                  </div>
+                  <div className="mobile-card-row">
+                    <span style={{fontSize:12,color:"#888"}}>📅 {a.date}</span>
+                    <span className="badge badge-gold">{activityParticipations(a.id).length} عضو</span>
+                    <span style={{fontSize:11,color:"#888"}}>{getSeasonName(a.seasonId)}</span>
+                  </div>
+                  <div className="mobile-card-actions">
+                    <button className="btn btn-primary btn-sm" onClick={() => setPartModal({activityId:a.id, data:{id:uid(),memberId:"",activityId:a.id,role:"",notes:"",certificate:false}})}>+ مشارك</button>
+                    <button className="btn btn-ghost btn-sm" onClick={() => setActivityModal({mode:"edit",data:{...a}})}>✏️ تعديل</button>
+                    <button className="btn btn-ghost btn-sm" style={{color:"#C62828",flex:"0 0 auto"}} onClick={() => setConfirm({msg:`حذف "${a.name}"؟`, onConfirm:async() => { await fsDel("activities",a.id); const ps=participations.filter(x=>x.activityId===a.id); await Promise.all(ps.map(x=>fsDel("participations",x.id))); notify("تم الحذف"); setConfirm(null); }})}>🗑</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </React.Fragment>
+        )}
+      </div>
+    );
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // PARTICIPATIONS
+  // ─────────────────────────────────────────────────────────────────────────
+  function ParticipationsPage() {
+    const filtered = participations.filter(p => {
+      const m = members.find(x => x.id === p.memberId);
+      const a = activities.find(x => x.id === p.activityId);
+      return (
+        ((m ? m.name : "").toLowerCase().includes(search.toLowerCase()) ||
+         (a ? a.name : "").toLowerCase().includes(search.toLowerCase()) ||
+         (p.role||"").toLowerCase().includes(search.toLowerCase())) &&
+        (filterSeason === "all" || (a && a.seasonId === filterSeason))
+      );
+    });
+    return (
+      <div>
+        <div className="page-header"><h2>سجل المشاركات</h2><p>كل المشاركات المسجلة في النظام</p></div>
+        <div className="topbar">
+          <div style={{display:"flex",gap:10,flex:1,flexWrap:"wrap"}}>
+            <div className="search-bar" style={{flex:1,minWidth:200,maxWidth:360}}>
+              <span className="search-icon">🔍</span>
+              <input placeholder="ابحث بالاسم أو النشاط أو الدور..." value={search} onChange={e => setSearch(e.target.value)} />
+            </div>
+            <select value={filterSeason} onChange={e => setFilterSeason(e.target.value)} style={{width:200}}>
+              <option value="all">كل المواسم</option>
+              {seasons.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </select>
+          </div>
+          <div className="topbar-actions">
+            <button className="btn btn-primary" onClick={() => setPartModal({activityId:"", data:{id:uid(),memberId:"",activityId:"",role:"",notes:"",certificate:false}})}>
+              + تسجيل مشاركة
+            </button>
+          </div>
+        </div>
+        <React.Fragment>
+          {/* Desktop Table */}
+          <div className="card desktop-only">
+            <div className="table-wrap">
+              <table>
+                <thead><tr><th>العضو</th><th>النشاط</th><th>الموسم</th><th>الدور</th><th>شهادة</th><th>ملاحظات</th><th>حذف</th></tr></thead>
+                <tbody>
+                  {filtered.length === 0 ? (
+                    <tr><td colSpan={7}><div className="empty"><div className="emoji">📋</div><p>لا توجد مشاركات مطابقة</p></div></td></tr>
+                  ) : filtered.map(p => {
+                    const a = activities.find(x => x.id === p.activityId);
+                    return (
+                      <tr key={p.id}>
+                        <td style={{fontWeight:600}}>{getMemberName(p.memberId)}</td>
+                        <td>{a ? a.name : "—"}<br/>{a && <span className={"badge " + activityBadge(a.type)} style={{marginTop:4,display:"inline-block"}}>{a.type}</span>}</td>
+                        <td style={{fontSize:13,color:"#888"}}>{a ? getSeasonName(a.seasonId) : "—"}</td>
+                        <td><span className={"badge " + roleBadge(p.role)}>{p.role}</span></td>
+                        <td>{p.certificate ? "🏅" : "—"}</td>
+                        <td style={{fontSize:12,color:"#888",maxWidth:160}}>{p.notes || "—"}</td>
+                        <td><button className="btn btn-ghost btn-sm" style={{color:"#C62828"}} onClick={() => setConfirm({msg:"حذف هذه المشاركة؟", onConfirm:async() => { await fsDel("participations",p.id); notify("تم الحذف"); setConfirm(null); }})}>🗑</button></td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          {/* Mobile Cards */}
+          {filtered.length === 0 ? (
+            <div className="mobile-list"><div className="card"><div className="empty"><div className="emoji">📋</div><p>لا توجد مشاركات مطابقة</p></div></div></div>
+          ) : (
+            <div className="mobile-list">
+              {filtered.map(p => {
+                const a = activities.find(x => x.id === p.activityId);
+                return (
+                  <div key={p.id} className="mobile-card">
+                    <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start"}}>
+                      <div>
+                        <div className="mobile-card-title">{getMemberName(p.memberId)}</div>
+                        <div className="mobile-card-sub">{a ? a.name : "—"}</div>
+                      </div>
+                      <button className="btn btn-ghost btn-sm" style={{color:"#C62828",padding:"6px 10px"}} onClick={() => setConfirm({msg:"حذف هذه المشاركة؟", onConfirm:async() => { await fsDel("participations",p.id); notify("تم الحذف"); setConfirm(null); }})}>🗑</button>
+                    </div>
+                    <div className="mobile-card-row">
+                      {a && <span className={"badge "+activityBadge(a.type)}>{a.type}</span>}
+                      <span className={"badge "+roleBadge(p.role)}>{p.role}</span>
+                      {p.certificate && <span className="badge badge-gold">🏅 شهادة</span>}
+                    </div>
+                    {p.notes && <div style={{fontSize:12,color:"#888",marginTop:8}}>💬 {p.notes}</div>}
+                    <div style={{fontSize:11,color:"#aaa",marginTop:6}}>{a ? getSeasonName(a.seasonId) : ""} {a ? "· "+a.date : ""}</div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </React.Fragment>
+      </div>
+    );
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // SEASONS
+  // ─────────────────────────────────────────────────────────────────────────
+  function SeasonsPage() {
+    return (
+      <div>
+        <div className="page-header"><h2>المواسم</h2><p>إدارة مواسم الكيان</p></div>
+        <button className="btn btn-primary" style={{marginBottom:20}} onClick={async() => {
+          const name = prompt("اسم الموسم الجديد (مثال: Season 3 — 2025/2026)");
+          if (name && name.trim()) { const ns={id:uid(),name:name.trim()}; await fsAdd("seasons",ns); notify("تم إضافة الموسم"); }
+        }}>+ موسم جديد</button>
+        <div style={{display:"flex",flexDirection:"column",gap:12}}>
+          {seasons.length === 0 && <div className="card"><div className="empty"><div className="emoji">📅</div><p>لا توجد مواسم</p></div></div>}
+          {seasons.map(s => (
+            <div key={s.id} className="card season-card">
+              <span style={{fontSize:28}}>📅</span>
+              <div style={{flex:1}}>
+                <div style={{fontWeight:600,fontSize:16}}>{s.name}</div>
+                <div style={{fontSize:13,color:"#888",marginTop:4}}>
+                  {activities.filter(a => a.seasonId === s.id).length} نشاط &nbsp;·&nbsp;
+                  {members.filter(m => m.joinedSeason === s.id).length} عضو انضم في هذا الموسم
+                </div>
+              </div>
+              <button className="btn btn-ghost btn-sm" style={{color:"#C62828"}} onClick={() => setConfirm({msg:`حذف "${s.name}"؟ ستُحذف جميع أنشطته.`, onConfirm:async() => { await fsDel("seasons",s.id); const acts=activities.filter(x=>x.seasonId===s.id); await Promise.all(acts.map(async a=>{ await fsDel("activities",a.id); const ps=participations.filter(x=>x.activityId===a.id); await Promise.all(ps.map(x=>fsDel("participations",x.id))); })); notify("تم الحذف"); setConfirm(null); }})}>🗑 حذف</button>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // MEMBER MODAL
+  // ─────────────────────────────────────────────────────────────────────────
+  function MemberModal() {
+    const [form, setForm] = useState(memberModal.data);
+    const set = (k, v) => setForm(f => ({...f, [k]:v}));
+    const submit = async () => {
+      if (!form.name.trim()) { alert("اسم العضو مطلوب"); return; }
+      await fsAdd("members", form);
+      if (memberModal.mode === "edit") await fsUpdate("members", form.id, form);
+      notify(memberModal.mode === "add" ? "تم إضافة العضو" : "تم تحديث البيانات");
+      setMemberModal(null);
+    };
+    return (
+      <div className="overlay">
+        <div className="modal">
+          <div className="modal-header">
+            <h3>{memberModal.mode === "add" ? "إضافة عضو جديد" : "تعديل بيانات العضو"}</h3>
+            <button className="close-btn" onClick={() => setMemberModal(null)}>×</button>
+          </div>
+          <div className="modal-body">
+            <div className="form-grid">
+              <div className="form-group full"><label>الاسم الكامل *</label><input value={form.name} onChange={e => set("name",e.target.value)} placeholder="الاسم بالكامل" /></div>
+              <div className="form-group"><label>البريد الإلكتروني</label><input value={form.email} onChange={e => set("email",e.target.value)} placeholder="example@email.com" /></div>
+              <div className="form-group"><label>رقم الهاتف</label><input value={form.phone} onChange={e => set("phone",e.target.value)} placeholder="010xxxxxxxx" /></div>
+              <div className="form-group"><label>الكلية</label><input value={form.faculty} onChange={e => set("faculty",e.target.value)} placeholder="Medicine / Pharmacy ..." /></div>
+              <div className="form-group"><label>السنة الدراسية</label><input value={form.year} onChange={e => set("year",e.target.value)} placeholder="3rd Year" /></div>
+              <div className="form-group"><label>موسم الانضمام</label>
+                <select value={form.joinedSeason} onChange={e => set("joinedSeason",e.target.value)}>
+                  {seasons.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+                </select>
+              </div>
+              <div className="form-group"><label>الحالة</label>
+                <select value={form.status} onChange={e => set("status",e.target.value)}>
+                  <option>Active</option><option>Inactive</option><option>Alumni</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div className="modal-footer">
+            <button className="btn btn-ghost" onClick={() => setMemberModal(null)}>إلغاء</button>
+            <button className="btn btn-primary" onClick={submit}>{memberModal.mode==="add"?"إضافة":"حفظ التعديلات"}</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // ACTIVITY MODAL
+  // ─────────────────────────────────────────────────────────────────────────
+  function ActivityModal() {
+    const [form, setForm] = useState(activityModal.data);
+    const set = (k, v) => setForm(f => ({...f, [k]:v}));
+    const submit = async () => {
+      if (!form.name.trim()) { alert("اسم النشاط مطلوب"); return; }
+      if (activityModal.mode === "add") await fsAdd("activities", form);
+      else await fsUpdate("activities", form.id, form);
+      notify(activityModal.mode === "add" ? "تم إضافة النشاط" : "تم تحديث النشاط");
+      setActivityModal(null);
+    };
+    return (
+      <div className="overlay">
+        <div className="modal">
+          <div className="modal-header">
+            <h3>{activityModal.mode==="add"?"إضافة نشاط جديد":"تعديل النشاط"}</h3>
+            <button className="close-btn" onClick={() => setActivityModal(null)}>×</button>
+          </div>
+          <div className="modal-body">
+            <div className="form-grid">
+              <div className="form-group full"><label>اسم النشاط *</label><input value={form.name} onChange={e => set("name",e.target.value)} placeholder="مثال: Medical Convoy — Fayoum" /></div>
+              <div className="form-group"><label>نوع النشاط</label>
+                <select value={form.type} onChange={e => set("type",e.target.value)}>
+                  <option>Medical Convoy</option>
+                  <option>Conference</option>
+                  <option>Orientation</option>
+                  <option>Debate Club</option>
+                  <option>Workshop</option>
+                  <option>Training</option>
+                  <option>Other</option>
+                </select>
+              </div>
+              <div className="form-group"><label>الموسم</label>
+                <select value={form.seasonId} onChange={e => set("seasonId",e.target.value)}>
+                  {seasons.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+                </select>
+              </div>
+              <div className="form-group"><label>التاريخ</label><input type="date" value={form.date} onChange={e => set("date",e.target.value)} /></div>
+            </div>
+          </div>
+          <div className="modal-footer">
+            <button className="btn btn-ghost" onClick={() => setActivityModal(null)}>إلغاء</button>
+            <button className="btn btn-primary" onClick={submit}>{activityModal.mode==="add"?"إضافة":"حفظ"}</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // PARTICIPATION MODAL
+  // ─────────────────────────────────────────────────────────────────────────
+  function PartModal() {
+    const [form, setForm] = useState(partModal.data);
+    const set = (k, v) => setForm(f => ({...f, [k]:v}));
+    const submit = async () => {
+      if (!form.memberId) { alert("اختر عضو"); return; }
+      if (!form.activityId) { alert("اختر نشاط"); return; }
+      if (!form.role.trim()) { alert("أدخل الدور"); return; }
+      const dup = participations.some(p => p.memberId === form.memberId && p.activityId === form.activityId);
+      if (dup) { alert("هذا العضو مسجل بالفعل في هذا النشاط"); return; }
+      await fsAdd("participations", form);
+      notify("تم تسجيل المشاركة");
+      setPartModal(null);
+    };
+    return (
+      <div className="overlay">
+        <div className="modal">
+          <div className="modal-header">
+            <h3>تسجيل مشاركة جديدة</h3>
+            <button className="close-btn" onClick={() => setPartModal(null)}>×</button>
+          </div>
+          <div className="modal-body">
+            <div className="form-grid">
+              <div className="form-group"><label>العضو *</label>
+                <select value={form.memberId} onChange={e => set("memberId",e.target.value)}>
+                  <option value="">— اختر عضو —</option>
+                  {members.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
+                </select>
+              </div>
+              <div className="form-group"><label>النشاط *</label>
+                <select value={form.activityId} onChange={e => set("activityId",e.target.value)}>
+                  <option value="">— اختر نشاط —</option>
+                  {activities.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+                </select>
+              </div>
+              <div className="form-group full"><label>الدور *</label>
+                <input value={form.role} onChange={e => set("role",e.target.value)} placeholder="مثال: Volunteer, Team Leader, Organizer, Presenter..." />
+              </div>
+              <div className="form-group full"><label>ملاحظات</label>
+                <textarea value={form.notes} onChange={e => set("notes",e.target.value)} placeholder="أي ملاحظات على الأداء أو المشاركة..." />
+              </div>
+              <div className="form-group full">
+                <label style={{display:"flex",alignItems:"center",gap:8,textTransform:"none",fontSize:14,cursor:"pointer"}}>
+                  <input type="checkbox" checked={form.certificate} onChange={e => set("certificate",e.target.checked)} style={{width:16,height:16,accentColor:"#8B0000"}} />
+                  🏅 حصل على شهادة مشاركة
+                </label>
+              </div>
+            </div>
+          </div>
+          <div className="modal-footer">
+            <button className="btn btn-ghost" onClick={() => setPartModal(null)}>إلغاء</button>
+            <button className="btn btn-primary" onClick={submit}>تسجيل المشاركة</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // PROFILE MODAL
+  // ─────────────────────────────────────────────────────────────────────────
+  function ProfileModal() {
+    const m = members.find(x => x.id === profileModal);
+    if (!m) return null;
+    const parts = memberParticipations(m.id);
+    const certs = parts.filter(p => p.certificate).length;
+    const initials = m.name.split(" ").map(w => w[0]||"").join("").slice(0,2).toUpperCase();
+    return (
+      <div className="overlay">
+        <div className="modal" style={{maxWidth:720}}>
+          <div className="modal-header">
+            <h3>ملف العضو</h3>
+            <div style={{display:"flex",gap:8}}>
+              <button className="btn btn-gold btn-sm" onClick={() => printProfile(m.id)}>🖨 طباعة / PDF</button>
+              <button className="close-btn" onClick={() => setProfileModal(null)}>×</button>
+            </div>
+          </div>
+          <div className="modal-body">
+            <div className="profile-header">
+              <div className="profile-avatar">{initials}</div>
+              <div style={{flex:1}}>
+                <div className="profile-name">{m.name}</div>
+                <div className="profile-meta">{m.faculty} · {m.year} · {m.email}</div>
+                {m.phone && <div className="profile-meta">📞 {m.phone}</div>}
+                <div style={{marginTop:8}}><span className={"badge " + (m.status==="Active"?"badge-green":"badge-gray")}>{m.status}</span></div>
+                <div className="profile-stats">
+                  <div className="profile-stat"><div className="n">{parts.length}</div><div className="l">نشاط</div></div>
+                  <div className="profile-stat"><div className="n">{certs}</div><div className="l">شهادة</div></div>
+                  <div className="profile-stat"><div className="n">{(getSeasonName(m.joinedSeason)||"").split("—")[0]?.trim()}</div><div className="l">انضم في</div></div>
+                </div>
+              </div>
+            </div>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}}>
+              <h4 style={{fontFamily:"'Playfair Display',serif",color:"#5C0000"}}>سجل الأنشطة</h4>
+              <button className="btn btn-primary btn-sm" onClick={() => { setProfileModal(null); setPartModal({activityId:"", data:{id:uid(),memberId:m.id,activityId:"",role:"",notes:"",certificate:false}}); }}>+ إضافة مشاركة</button>
+            </div>
+            {parts.length === 0 ? (
+              <div className="empty"><div className="emoji">📋</div><p>لا توجد مشاركات مسجلة بعد</p></div>
+            ) : (
+              <div className="timeline">
+                {parts.map(p => {
+                  const a = activities.find(x => x.id === p.activityId);
+                  return (
+                    <div key={p.id} className="timeline-item">
+                      <div className="timeline-dot"></div>
+                      <div className="timeline-card">
+                        <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:8}}>
+                          <h4>{a ? a.name : "—"}</h4>
+                          <div style={{display:"flex",gap:6,flexShrink:0}}>
+                            {p.certificate && <span className="badge badge-gold">🏅 شهادة</span>}
+                            <button className="btn btn-ghost btn-sm" style={{color:"#C62828",padding:"3px 8px"}} onClick={async() => { await fsDel("participations",p.id); notify("تم حذف المشاركة"); }}>✕</button>
+                          </div>
+                        </div>
+                        <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:8}}>
+                          {a && <span className={"badge " + activityBadge(a.type)}>{a.type}</span>}
+                          <span className={"badge " + roleBadge(p.role)}>{p.role}</span>
+                          {a && <span style={{fontSize:12,color:"#888"}}>{a.date}</span>}
+                          {a && <span style={{fontSize:12,color:"#888"}}>{getSeasonName(a.seasonId)}</span>}
+                        </div>
+                        {p.notes && <div style={{fontSize:12,color:"#888",marginTop:8}}>💬 {p.notes}</div>}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // RENDER
+  // ─────────────────────────────────────────────────────────────────────────
+  const navItems = [
+    { id:"dashboard",      label:"الرئيسية",   icon:"📊" },
+    { id:"members",        label:"الأعضاء",    icon:"👥" },
+    { id:"activities",     label:"الأنشطة",     icon:"🎯" },
+    { id:"participations", label:"المشاركات",  icon:"📋" },
+    { id:"seasons",        label:"المواسم",    icon:"📅" },
+  ];
+
+  const navigate = (id) => { setPage(id); setSearch(""); setFilterSeason("all"); };
+
+  return (
+    <React.Fragment>
+      {/* ── Desktop Sidebar ── */}
+      <div className="sidebar">
+        <div className="sidebar-logo">
+          <div className="logo-icon">🩺</div>
+          <div className="sidebar-logo-text">
+            <h1>DR4U</h1>
+            <p>Doctor For You · HR System</p>
+          </div>
+        </div>
+        <nav className="sidebar-nav">
+          <div className="nav-section-label">القائمة الرئيسية</div>
+          {navItems.map(item => (
+            <div key={item.id} className={"nav-item" + (page===item.id?" active":"")}
+              onClick={() => navigate(item.id)}>
+              <span className="icon">{item.icon}</span>
+              <span>{item.label}</span>
+            </div>
+          ))}
+        </nav>
+        <div className="sidebar-footer">
+          powered by Mahmoud Emad<br/>© DR4U {new Date().getFullYear()}
+        </div>
+      </div>
+
+      {/* ── Main Content ── */}
+      <main className="main">
+        {/* Mobile top header */}
+        <div className="mobile-topbar">
+          <div>
+            <h1>DR4U</h1>
+            <p>Doctor For You · HR System</p>
+          </div>
+          <div className="logo-icon-sm">🩺</div>
+        </div>
+
+        {page === "dashboard"      && <Dashboard />}
+        {page === "members"        && <MembersPage />}
+        {page === "activities"     && <ActivitiesPage />}
+        {page === "participations" && <ParticipationsPage />}
+        {page === "seasons"        && <SeasonsPage />}
+      </main>
+
+      {/* ── Mobile Bottom Navigation ── */}
+      <nav className="bottom-nav">
+        {navItems.map(item => (
+          <div key={item.id} className={"bottom-nav-item" + (page===item.id?" active":"")}
+            onClick={() => navigate(item.id)}>
+            <span className="bnav-icon">{item.icon}</span>
+            <span>{item.label}</span>
+          </div>
+        ))}
+      </nav>
+
+      {memberModal     && <MemberModal />}
+      {activityModal   && <ActivityModal />}
+      {partModal       && <PartModal />}
+      {profileModal    && <ProfileModal />}
+      {confirm         && <ConfirmDialog msg={confirm.msg} onConfirm={confirm.onConfirm} onCancel={() => setConfirm(null)} />}
+      {toast           && <Toast msg={toast} onDone={() => setToast(null)} />}
+    </React.Fragment>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
